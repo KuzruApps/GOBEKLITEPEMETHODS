@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Archaeological methods used at Göbeklitepe - Mehmet Deniz Sulay</title>
+
+  <style>
+    body{
+      margin:0;
+      overflow:hidden;
+      background:#000;
+      font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    }
+
+    /* --- ÜST BAŞLIK --- */
+    .top-title{
+      position:absolute;
+      top:10px;
+      right:20px;
+      padding:9px 15px;
+      background:rgba(0,0,0,0.5);
+      border:2px solid #ffae00;
+      border-radius:9px;
+      color:#ffae00;
+      font-size:0.95rem;
+      font-weight:800;
+      letter-spacing:0.8px;
+      text-transform:uppercase;
+      box-shadow:0 0 16px rgba(0,0,0,.5);
+      z-index:5;
+	  text-align: center;
+      white-space:nowrap;
+      max-width:none;
+      pointer-events:none; /* ok tıklamalarına engel olmasın */
+    }
+
+    /* --- SAHNE / PERSPEKTİF --- */
+    .scene{
+      width:100vw;
+      height:100vh;
+      perspective:1000px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .camera{
+      position:absolute;      /* önemli: aynı sahnede katmanlayacağız */
+      left:50%;
+      top:50%;
+      width:0;
+      height:0;
+      transform-style:preserve-3d;
+      transition:transform 1.6s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .bg-camera{ z-index:0; }      /* en altta */
+    .world-camera{ z-index:10; }  /* taşlar en üstte */
+
+    .world{
+      position:relative;
+      width:0;
+      height:0;
+      transform-style:preserve-3d;
+    }
+
+    /* --- ARKAPLAN HALKASI --- */
+    .bg-ring{
+      position:absolute;
+      width:0;
+      height:0;
+      transform-style:preserve-3d;
+      z-index:0;
+    }
+
+    .bg-panel{
+      position:absolute;
+      width:4000px;
+      height:2000px;
+      left:-2000px;
+      top:-1000px;
+      background-size:cover;
+      background-position:center;
+      filter:brightness(.6);
+    }
+
+    /* --- ZEMİN --- */
+    .floor{
+      position:absolute;
+      width:3000px;
+      height:3000px;
+      left:-1500px;
+      top:-150px;
+      background-image:url('./assets/img/zemin.jpg');
+      background-repeat:repeat;
+      background-size:600px;
+      transform:rotateX(90deg);
+      filter:brightness(.7);
+      border-radius:50%;
+    }
+
+    /* --- TAŞLAR --- */
+    .stone{
+      position:absolute;
+      width:400px;
+      height:600px;
+      left:-200px;
+      top:-300px;
+      background-size:contain;
+      background-repeat:no-repeat;
+      background-position:center bottom;
+      transform-style:preserve-3d;
+      filter:
+        drop-shadow(0 0 .3px rgba(0,0,0,.45))
+        brightness(1.1) saturate(1);
+      transition:filter .3s ease;
+      backface-visibility:visible;
+    }
+
+    .stone.active{
+      filter:brightness(1.15) saturate(1.2) drop-shadow(0 0 30px rgba(0,0,0,.8));
+      z-index:10;
+    }
+
+    /* --- BİLGİ PANELİ --- */
+    .info-panel{
+      position:absolute;
+      top:50%;
+      right:200px;
+      transform:translateY(-50%);
+      width:350px;
+      background:rgba(0,0,0,.85);
+      border-left:5px solid #ffae00;
+      padding:25px;
+      color:#fff;
+      border-radius:10px;
+      box-shadow:10px 10px 30px rgba(0,0,0,.8);
+      z-index:200;
+    }
+
+    .info-panel h2{
+      margin:0 0 10px 0;
+      color:#ffae00;
+      font-size:1.8rem;
+      text-transform:uppercase;
+      font-weight:800;
+      letter-spacing:1px;
+      border-bottom:1px solid rgba(255,255,255,.2);
+      padding-bottom:10px;
+    }
+
+    .info-panel p{
+      margin:0;
+      font-size:1.1rem;
+      line-height:1.6;
+      color:#e0e0e0;
+    }
+
+    /* --- OKLAR --- */
+    .arrow{
+      position:absolute;
+      top:50%;
+      transform:translateY(-50%);
+      font-size:6rem;
+      color:rgba(255,255,255,.4);
+      cursor:pointer;
+      z-index:300;
+      user-select:none;
+      transition:.3s;
+      text-shadow:0 0 20px #000;
+    }
+    .arrow:hover{
+      color:#ffae00;
+      transform:translateY(-50%) scale(1.1);
+    }
+    .left{left:40px;}
+    .right{right:40px;}
+
+    /* --- MOBİL --- */
+    @media (max-width:1000px){
+      .stone{
+        width:260px;
+        height:390px;
+        left:-130px;
+        top:-195px;
+      }
+      .info-panel{
+        top:auto;
+        bottom:20px;
+        left:50%;
+        right:auto;
+        transform:translateX(-50%);
+        width:300px;
+        border-left:none;
+        border-top:5px solid #ffae00;
+      }
+      .top-title{
+        font-size:1.2rem;
+        max-width:90%;
+      }
+    }
+
+    /* =========================
+       EKLENDİ: POPUP
+       ========================= */
+    .popup-overlay{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.7);
+      display:none;
+      justify-content:center;
+      align-items:center;
+      z-index:999;
+    }
+    .popup{
+      background:#000;
+      border:3px solid #ffae00;
+      border-radius:12px;
+      padding:28px 36px;
+      color:#ffae00;
+      font-size:1.0rem;
+      line-height:1.3;
+      text-align:center;
+      box-shadow:0 0 30px rgba(0,0,0,.9);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Oklar -->
+  <div class="arrow left" onclick="turn('left')">&#10094;</div>
+  <div class="arrow right" onclick="turn('right')">&#10095;</div>
+
+  <!-- Sahne -->
+  <div class="scene">
+
+    <!-- ARKAPLAN KAMERASI (en altta) -->
+    <div class="camera bg-camera" id="bgCamera">
+      <div class="bg-ring" id="bgRing"></div>
+    </div>
+
+    <!-- ÜST BAŞLIK (orta katman) -->
+    <div class="top-title" id="topTitle">
+      Archaeological methods being used at Göbeklitepe<br>
+	  - Mehmet Deniz Sulay -
+    </div>
+
+    <!-- DÜNYA KAMERASI (taşlar en üstte) -->
+    <div class="camera world-camera" id="camera">
+      <div class="world" id="world">
+        <div class="floor"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bilgi Paneli -->
+  <div class="info-panel" id="infoPanel">
+    <h2></h2>
+    <p></p>
+  </div>
+
+  <!-- =========================
+       EKLENDİ: POPUP HTML
+       ========================= -->
+  <div class="popup-overlay" id="popup">
+	<div class="popup">
+  SOURCES:<br>
+  Archaeological Institute of America. 2025. “Subsurface Scanning Detects Structures at World’s Oldest Cult Center.” <em>Archaeology Magazine</em>, October 13, 2025. https://archaeology.org/news/2025/10/13/subsurface-scanning-detects-structures-at-worlds-oldest-cult-center/.<br>
+  Banning, Edward B., Michael Chazan, Travis Hodgins, David McCorriston, and Anthony Sage. 2015. “Geoarchaeology at Göbeklitepe: A View Underneath the Surface.” <em>Geoarchaeology</em> 30 (4): 289–314. https://doi.org/10.1002/gea.21517.<br>
+  Caletti, Christopher. 2020. “Göbekli Tepe and the Sites around the Urfa Plain (SE Turkey): Recent Discoveries and New Interpretations.” <em>Asia Anteriore Antica. Journal of Ancient Near Eastern Cultures</em>. https://doi.org/10.13128/ASIANA-679.<br>
+  Fantasy &amp; World Music by the Fiechters. 2016. “Ancient Music – Stone Age.” YouTube video, August 31. https://www.youtube.com/watch?v=I6U2eiaqVRQ.<br>
+  Haklay, Gil, and Avi Gopher. 2020. “Geometry and Architectural Planning at Göbekli Tepe, Turkey.” <em>Cambridge Archaeological Journal</em> 30 (2): 343–357. https://doi.org/10.1017/S0959774319000660.
+	</div>
+
+
+
+  <!-- =========================
+       EKLENDİ: SESLER
+       ========================= -->
+  <audio id="bgSound" src="./assets/audio/song.mp3" preload="auto"></audio>
+  <audio id="turnSound" src="./assets/audio/turn.mp3" preload="auto"></audio>
+
+  <script>
+   const stonesData = [
+  {
+    img: "./assets/img/tas1.png",
+    title: "Ground-Penetrating Radar (GPR)",
+    desc: "A non-invasive geophysical method used to map subsurface levels without excavation. At the site, GPR helps characterize buried strata, trace dense limestone architecture, and identify additional circular monumental enclosures as well as domestic structures beyond the main excavation zones."
+  },
+  {
+    img: "./assets/img/tas2.png",
+    title: "Radiocarbon Dating (¹⁴C)",
+    desc: "An absolute dating technique central to building the site’s chronology. Samples from architectural materials such as wall plaster can indicate construction phases, while charcoal and other organic remains from deep soundings or fill layers can date decommissioning events. Dating pedogenic carbonates and humic acids also supports establishing a terminus ante quem for Layer II activities."
+  },
+  {
+    img: "./assets/img/tas3.png",
+    title: "Archaeological Soil Micromorphology",
+    desc: "A micro-scale geoarchaeological approach based on resin-impregnated sediment blocks and thin-section analysis. It helps separate human-made signals (e.g., lime plaster, calcareous ash) from natural deposits and clarifies site formation processes within complex sedimentary sequences."
+  },
+  {
+    img: "./assets/img/tas4.png",
+    title: "3D Digital Documentation",
+    desc: "High-resolution recording of architecture and monuments using methods such as laser scanning and drone photogrammetry. The resulting models support GIS-based spatial analysis, produce comprehensive digital site reconstructions, and enable long-term monitoring for conservation and management."
+  },
+  {
+    img: "./assets/img/tas5.png",
+    title: "Stratigraphic Excavation",
+    desc: "Systematic excavation guided by stratigraphic principles to define the site’s chronological sequence. This approach is essential for clearly distinguishing Layer III (monumental, round–oval PPNA enclosures) from Layer II (smaller, rectangular PPNB structures) and for documenting change through time."
+  },
+  {
+    img: "./assets/img/tas6.png",
+    title: "Geomagnetic Survey (Magnetometry)",
+    desc: "A geophysical method that detects magnetic anomalies created by physical and chemical changes in the ground. It is especially effective for identifying heat-altered features such as hearths and burnt lime floors (including Layer II terrazzo floors), and it helps map functional areas alongside broader geological conditions."
+  },
+  {
+    img: "./assets/img/tas7.png",
+    title: "Lithic / Chipped Stone Analysis",
+    desc: "The study of flint artifacts (cores, blades, scrapers, projectile points) to establish relative chronology and technological traditions. Typological seriation uses ‘guiding fossils’ (e.g., El-Khiam and Byblos points), while chaîne opératoire analysis reconstructs the operational sequence to understand specialized production and craftsmanship."
+  },
+  {
+    img: "./assets/img/tas8.png",
+    title: "Zooarchaeology (Faunal Analysis)",
+    desc: "Comprehensive analysis of animal remains (bones, teeth) to reconstruct subsistence practices, evaluate evidence for large-scale feasting, and contribute to debates on early domestication. Techniques such as geometric morphometrics can detect subtle skeletal changes associated with shifts toward animal management."
+  },
+  {
+    img: "./assets/img/tas9.png",
+    title: "Architectural Formal Analysis (Geometric Analysis)",
+    desc: "A method focused on spatial form and the geometry of built spaces, often supported by algorithmic analysis to reconstruct design processes. At this site, it revealed a near-perfect equilateral triangle linking Enclosures B, C, and D, suggesting coordinated planning within a single architectural project."
+  },
+  {
+    img: "./assets/img/tas10.png",
+    title: "Elemental and Isotopic Analysis (XRF / Stable Isotopes)",
+    desc: "Laboratory techniques used to characterize material composition, often alongside micromorphology. X-ray fluorescence (XRF) provides elemental abundances to create compositional maps of plasters and sediments, while stable oxygen and carbon isotopes from drilled samples help identify sources and depositional processes of fills, plasters, and ashes."
+  }
+];
+
+    const world = document.getElementById("world");
+    const camera = document.getElementById("camera");
+    const bgCamera = document.getElementById("bgCamera");
+    const bgRing = document.getElementById("bgRing");
+
+    const infoTitle = document.querySelector("#infoPanel h2");
+    const infoDesc  = document.querySelector("#infoPanel p");
+
+    const totalStones = stonesData.length;
+    const angleStep = 360 / totalStones;
+    const radius = 1100;
+    const cameraDistance = radius + 400;
+
+    let cameraAngle = 0;
+    let activeIndex = 0;
+
+    const bgImages = [
+      "./assets/img/arkaplan1.jpg",
+      "./assets/img/arkaplan2.jpg",
+      "./assets/img/arkaplan3.jpg",
+      "./assets/img/arkaplan4.jpg"
+    ];
+
+    const bgRadius = 2000;
+    const bgAngleStep = 360 / totalStones;
+    const bgOffset = 180 + bgAngleStep / 2;
+
+    // Arka plan panelleri
+    for(let i=0;i<totalStones;i++){
+      const panel=document.createElement("div");
+      panel.className="bg-panel";
+      panel.style.transform=`rotateY(${i*bgAngleStep+bgOffset}deg) translateZ(${bgRadius}px)`;
+      panel.style.backgroundImage=`url('${bgImages[i%bgImages.length]}')`;
+      bgRing.appendChild(panel);
+    }
+
+    // Taşları oluştur
+    stonesData.forEach((data,i)=>{
+      const stone=document.createElement("div");
+      stone.className="stone";
+      stone.style.transform=`rotateY(${i*angleStep}deg) translateZ(${radius}px) rotateY(180deg)`;
+      stone.style.backgroundImage=`url('${data.img}')`;
+      world.appendChild(stone);
+    });
+
+    function updateActiveStone(){
+      const stones=document.querySelectorAll(".stone");
+      let norm=(-cameraAngle)%360;
+      if(norm<0) norm+=360;
+      activeIndex=Math.round(norm/angleStep)%totalStones;
+
+      stones.forEach((s,i)=>s.classList.toggle("active",i===activeIndex));
+      infoTitle.textContent=stonesData[activeIndex].title;
+      infoDesc.textContent=stonesData[activeIndex].desc;
+    }
+
+    function applyCameraTransform(){
+      const t = `translateZ(${cameraDistance}px) rotateY(${cameraAngle}deg)`;
+      camera.style.transform = t;
+      bgCamera.style.transform = t; // arka plan da aynı dönsün
+    }
+
+    /* =========================
+       EKLENDİ: SES REFERANSLARI
+       ========================= */
+    const bgSound = document.getElementById("bgSound");
+    const turnSound = document.getElementById("turnSound");
+
+    function playTurnSound(){
+      if(!turnSound) return;
+      turnSound.currentTime = 0;
+      turnSound.play().catch(()=>{});
+    }
+
+    function turn(dir){
+      /* EKLENDİ: ok sesi */
+      playTurnSound();
+
+      cameraAngle += dir==="left" ? angleStep : -angleStep;
+      applyCameraTransform();
+      updateActiveStone();
+    }
+
+    document.addEventListener("keydown",e=>{
+      if(e.key==="ArrowLeft") turn("left");
+      if(e.key==="ArrowRight") turn("right");
+    });
+
+    applyCameraTransform();
+    updateActiveStone();
+
+    /* =========================
+       EKLENDİ: 3sn sonra song.mp3
+       ========================= */
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        if(!bgSound) return;
+        bgSound.play().catch(()=>{});
+      }, 2000);
+    });
+
+    /* =========================
+       EKLENDİ: top-title popup
+       ========================= */
+    const topTitleEl = document.getElementById("topTitle");
+    const popup = document.getElementById("popup");
+
+    // top-title'da pointer-events kapalıydı; JS ile sadece buna açıyoruz
+    if(topTitleEl){
+      topTitleEl.style.pointerEvents = "auto";
+      topTitleEl.style.cursor = "pointer";
+      topTitleEl.addEventListener("click", () => {
+        if(popup) popup.style.display = "flex";
+      });
+    }
+
+    if(popup){
+      popup.addEventListener("click", () => {
+        popup.style.display = "none";
+      });
+    }
+  </script>
+</body>
+</html>
